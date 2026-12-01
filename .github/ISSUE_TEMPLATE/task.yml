@@ -1,0 +1,27 @@
+name: Задача проекта
+description: Реализация, проверка или инфраструктура NextMic
+title: "[Задача] "
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Требуемый результат
+      description: Что должно работать после выполнения задачи; граница задачи.
+    validations:
+      required: true
+  - type: input
+    id: links
+    attributes:
+      label: Связанные требования, угрозы и решения
+      placeholder: SR-02, T-02, D-02 или объяснение неприменимости
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки и проверки
+      description: Разрешённый и запрещённый сценарии; результат и ограничения.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Зависимости от других задач
