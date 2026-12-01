@@ -232,9 +232,7 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             -v "$PWD/reports:/reports" aquasec/trivy:0.77.0 image \
             --scanners vuln --format json --output /reports/image-scan.json nextmic:scan
-          docker run --rm -v "$PWD/reports:/reports:ro" aquasec/trivy:0.77.0 convert \
-            --format table --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
-            /reports/image-scan.json
+          python3 scripts/check_image_report.py reports/image-scan.json | tee reports/image-gate.txt
       - if: always()
         run: |
           image_id=$(docker image inspect nextmic:scan --format '{{.Id}}' 2>/dev/null || true)
