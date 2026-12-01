@@ -1,0 +1,58 @@
+name: nextmic
+
+x-app: &app
+  image: nextmic:local
+  build: .
+  environment:
+    NEXTMIC_DB_HOST: db
+    NEXTMIC_DB_PORT: "5432"
+    NEXTMIC_DB_NAME: ${NEXTMIC_DB_NAME:-nextmic}
+    NEXTMIC_DB_USER: ${NEXTMIC_DB_USER:-nextmic}
+    NEXTMIC_DB_PASSWORD: ${NEXTMIC_DB_PASSWORD:-nextmic-local-only}
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${NEXTMIC_DB_NAME:-nextmic}
+      POSTGRES_USER: ${NEXTMIC_DB_USER:-nextmic}
+      POSTGRES_PASSWORD: ${NEXTMIC_DB_PASSWORD:-nextmic-local-only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:

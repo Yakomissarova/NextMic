@@ -1,8 +1,12 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="NextMic")
+from app.api.health import router as health_router
 
 
-@app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+def create_app() -> FastAPI:
+    application = FastAPI(title="NextMic", version="0.1.0")
+    application.include_router(health_router)
+    return application
+
+
+app = create_app()

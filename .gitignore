@@ -3,3 +3,17 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .DS_Store
+.env
+.env.*
+!.env.example
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+reports/
+*.egg-info/
+.idea/
+.vscode/
+# Личные материалы подготовки не относятся к NextMic.
+подготовка_x5/

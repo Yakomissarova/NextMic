@@ -1,0 +1,23 @@
+name: Дефект
+description: Воспроизводимая ошибка на учебных данных
+title: "[Дефект] "
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Версия и воспроизведение
+      description: Commit, окружение, роль, учебные данные, запросы, фактический результат. Не публикуйте секреты.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемый результат
+      description: Связь с SR/T/D, если применимо.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Проверка исправления
+      description: Негативный и штатный/регрессионный сценарии.
