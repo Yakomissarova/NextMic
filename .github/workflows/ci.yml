@@ -1,0 +1,247 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.11"
+  NEXTMIC_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Check dependency exports
+        run: |
+          uv export --frozen --no-dev --no-emit-project --no-header -o /tmp/requirements.txt
+          uv export --frozen --no-emit-project --no-header -o /tmp/requirements-dev.txt
+          diff -u requirements.txt /tmp/requirements.txt
+          diff -u requirements-dev.txt /tmp/requirements-dev.txt
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+
+  tests:
+    name: Tests (PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: nextmic
+          POSTGRES_PASSWORD: nextmic-local-only
+          POSTGRES_DB: nextmic_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nextmic -d nextmic_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      NEXTMIC_DB_NAME: nextmic_test
+      NEXTMIC_TEST_DATABASE_URL: postgresql+psycopg://nextmic:nextmic-local-only@127.0.0.1:5432/nextmic_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Check migration chain, round trip and metadata
+        run: |
+          mkdir -p reports
+          uv run --frozen alembic heads | tee reports/alembic-heads.txt
+          test "$(wc -l < reports/alembic-heads.txt | tr -d ' ')" = "1"
+          uv run --frozen alembic upgrade head
+          uv run --frozen alembic downgrade base
+          uv run --frozen alembic upgrade head
+          uv run --frozen alembic check
+      - name: Unit and integration tests
+        run: |
+          uv run --frozen pytest -m "not integration" --junitxml=reports/unit.xml
+          uv run --frozen pytest -m integration --junitxml=reports/integration.xml
+      - if: always()
+        run: uv run --frozen python scripts/record_evidence.py tests
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-${{ github.sha }}
+          path: reports/
+          retention-days: 90
+
+  sast:
+    name: SAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Bandit, application source
+        run: |
+          mkdir -p reports
+          uv run --frozen bandit --version > reports/bandit-version.txt
+          uv run --frozen bandit -r app -f json -o reports/bandit.json
+      - if: always()
+        run: uv run --frozen python scripts/record_evidence.py sast
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sast-${{ github.sha }}
+          path: reports/
+          retention-days: 90
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks, all available Git history, redacted
+        run: |
+          mkdir -p reports
+          docker run --rm ghcr.io/gitleaks/gitleaks:v8.30.1 version > reports/gitleaks-version.txt
+          docker run --rm --user "$(id -u):$(id -g)" --entrypoint git \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            -C /repo rev-list --count --all > reports/git-commits.txt
+          test "$(cat reports/git-commits.txt)" -gt 0
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$PWD:/repo:ro" -v "$PWD/reports:/reports" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo \
+            --log-opts="--all" --redact --report-format json --report-path /reports/gitleaks.json \
+            2>&1 | tee reports/gitleaks.log
+      - if: always()
+        run: python3 scripts/record_evidence.py secrets
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: secrets-${{ github.sha }}
+          path: reports/
+          retention-days: 90
+
+  dependencies:
+    name: Dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Audit locked runtime Python dependencies
+        run: |
+          mkdir -p reports
+          uv run --frozen pip-audit --version > reports/pip-audit-version.txt
+          uv run --frozen pip-audit -r requirements.txt --require-hashes --disable-pip \
+            --format json --output reports/pip-audit.json
+      - if: always()
+        run: uv run --frozen python scripts/record_evidence.py dependencies
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependencies-${{ github.sha }}
+          path: reports/
+          retention-days: 90
+
+  container:
+    name: Container smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, migrate, start and wait for readiness
+        run: |
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 180
+          curl --fail --silent --show-error http://127.0.0.1:8000/health
+          curl --fail --silent --show-error http://127.0.0.1:8000/ready
+          test "$(docker compose exec -T api id -u)" = "10001"
+      - if: always()
+        name: Save stand evidence
+        run: |
+          mkdir -p reports
+          docker compose ps --all --format json > reports/compose-ps.json
+          docker compose logs --no-color > reports/compose.log
+          image_id=$(docker image inspect nextmic:local --format '{{.Id}}' 2>/dev/null || true)
+          python3 scripts/record_evidence.py container --image-id "$image_id"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-${{ github.sha }}
+          path: reports/
+          retention-days: 90
+      - if: always()
+        run: docker compose down --volumes
+
+  image:
+    name: Image scan and SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image and create CycloneDX SBOM
+        run: |
+          mkdir -p reports
+          docker build -t nextmic:scan .
+          docker run --rm aquasec/trivy:0.77.0 --version > reports/trivy-version.txt
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/reports:/reports" aquasec/trivy:0.77.0 image \
+            --format cyclonedx --output /reports/image.cdx.json nextmic:scan
+      - name: Full image report and gate for fixable HIGH or CRITICAL
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/reports:/reports" aquasec/trivy:0.77.0 image \
+            --scanners vuln --format json --output /reports/image-scan.json nextmic:scan
+          docker run --rm -v "$PWD/reports:/reports:ro" aquasec/trivy:0.77.0 convert \
+            --format table --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            /reports/image-scan.json
+      - if: always()
+        run: |
+          image_id=$(docker image inspect nextmic:scan --format '{{.Id}}' 2>/dev/null || true)
+          python3 scripts/record_evidence.py image --image-id "$image_id"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ github.sha }}
+          path: reports/
+          retention-days: 90
