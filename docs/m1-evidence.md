@@ -1,6 +1,6 @@
 # M1: свойства и первичные результаты
 
-Проверенная реализация: [c6d3934](https://github.com/Yakomissarova/NextMic/commit/c6d39349d64e083b000000000000000000000000).
+Проверенная реализация: [c6d3934](https://github.com/Yakomissarova/NextMic/commit/c6d39349492118c7d982b61a36895ec69ee547d7).
 Все 72 теста и 7 задач CI прошли в [реальном запуске](https://github.com/Yakomissarova/NextMic/actions/runs/47940310508).
 Изменения представлены в [PR №4](https://github.com/Yakomissarova/NextMic/pull/4).
 Ищите артефакты `tests-...`, `sast-...`, `container-...` и их `run-info-*.json`:
