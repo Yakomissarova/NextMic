@@ -1,6 +1,8 @@
 # M1: свойства и первичные результаты
 
-Фактическая версия и результаты доступны в CI PR ветки `codex/m1-profiles-library`.
+Проверенная реализация: [c6d3934](https://github.com/Yakomissarova/NextMic/commit/c6d39349d64e083b000000000000000000000000).
+Все 72 теста и 7 задач CI прошли в [реальном запуске](https://github.com/Yakomissarova/NextMic/actions/runs/47940310508).
+Изменения представлены в [PR №4](https://github.com/Yakomissarova/NextMic/pull/4).
 Ищите артефакты `tests-...`, `sast-...`, `container-...` и их `run-info-*.json`:
 в них checked commit, исходный head PR, версии средств и SHA256 машинных отчётов.
 Настроенный workflow сам по себе не считается успешной проверкой.
