@@ -1,5 +1,6 @@
-"""Импортировать здесь модели модулей, чтобы их metadata видел Alembic.
+"""Регистрация моделей для Alembic. Таблицы определяются в своих модулях."""
 
-Предметных таблиц в инфраструктурной основе пока нет.
-Не определять таблицы непосредственно в этом файле.
-"""
+from app.modules.library.models import SavedSong
+from app.modules.users.models import User
+
+__all__ = ["SavedSong", "User"]

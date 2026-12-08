@@ -194,6 +194,8 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:8000/health
           curl --fail --silent --show-error http://127.0.0.1:8000/ready
           test "$(docker compose exec -T api id -u)" = "10001"
+          mkdir -p reports
+          python3 scripts/demo_m1.py | tee reports/demo-m1.txt
       - if: always()
         name: Save stand evidence
         run: |
