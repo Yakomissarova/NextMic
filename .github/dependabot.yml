@@ -1,10 +1,12 @@
 version: 2
+# Обычные обновления версий приостановлены на время разработки курса.
+# Security updates и уведомления об уязвимостях остаются включены в настройках GitHub.
 updates:
   - package-ecosystem: uv
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     groups:
       development:
         dependency-type: development
@@ -12,9 +14,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
