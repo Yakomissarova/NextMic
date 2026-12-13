@@ -48,18 +48,38 @@ production-секретами; стенд публикует порты толь
 
 Установите [uv](https://docs.astral.sh/uv/getting-started/installation/).
 Он установит Python 3.12 и зависимости из `uv.lock` в `.venv`.
-Системный Python менять не нужно.
+Системный Python менять не нужно. Следующие команды для Bash/Zsh используют стандартные
+учебные настройки БД. Миграции и настройка прав выполняются владельцем БД;
+сам API запускается с ограниченной ролью `nextmic_api`.
 
 ```bash
 uv sync --locked
+docker compose stop api migrate
 docker compose up -d --wait db
 uv run alembic upgrade head
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+NEXTMIC_API_PASSWORD=local-api-only uv run python -m app.db.api_role
+NEXTMIC_DB_USER=nextmic_api NEXTMIC_DB_PASSWORD=local-api-only uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Этот режим использует только контейнер БД. Если ранее запущен весь стенд, сначала
-остановите API и миграционный сервис: `docker compose stop api migrate`.
-Виртуальное окружение вручную активировать не требуется.
+Этот режим оставляет запущенным только контейнер БД; API работает на компьютере.
+Если роль `nextmic_api` уже существует, используйте её фактический пароль в обеих
+командах вместо `local-api-only`: настройка прав не меняет существующий пароль.
+Не меняйте `NEXTMIC_DB_USER` в общем `.env` на роль API: Compose и миграции используют
+из него владельца БД. Виртуальное окружение вручную активировать не требуется.
+
+В PowerShell вместо двух последних команд выполните:
+
+```powershell
+$env:NEXTMIC_API_PASSWORD = 'local-api-only'
+uv run python -m app.db.api_role
+Remove-Item Env:NEXTMIC_API_PASSWORD
+$env:NEXTMIC_DB_USER = 'nextmic_api'
+$env:NEXTMIC_DB_PASSWORD = 'local-api-only'
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+# После остановки Uvicorn верните чтение владельца БД из .env:
+Remove-Item Env:NEXTMIC_DB_USER
+Remove-Item Env:NEXTMIC_DB_PASSWORD
+```
 
 Альтернатива с уже установленным Python 3.12: создать `.venv`, активировать его,
 выполнить `python -m pip install --require-hashes -r requirements-dev.txt`, затем команды
