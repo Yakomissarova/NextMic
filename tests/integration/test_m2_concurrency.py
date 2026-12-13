@@ -148,3 +148,64 @@ def test_parallel_join_creates_one_member(database_engine, committed_room):
             )
             == 1
         )
+
+
+@pytest.mark.parametrize("first,second", [("finish", "queue/next"), ("queue/next", "finish")])
+def test_finish_and_next_have_one_winner(database_engine, committed_room, first, second):
+    """Одна команда удерживает запись до commit, другая видит старое RUNNING."""
+    from sqlalchemy import text
+
+    room = committed_room
+    ready, release = Event(), Event()
+    blocker = []
+
+    def paused_session():
+        with Session(database_engine, expire_on_commit=False) as db:
+
+            def pause(session):
+                session.flush()
+                blocker.append(session.scalar(text("select pg_backend_pid()")))
+                ready.set()
+                if not release.wait(20):
+                    raise RuntimeError("Commit signal missing")
+
+            event.listen(db, "before_commit", pause, once=True)
+            yield db
+
+    def stale_session():
+        with Session(database_engine, expire_on_commit=False) as db:
+            previous = db.get(KaraokeSession, room.id)
+            db.commit()
+            assert previous.state == "RUNNING"
+            yield db
+
+    base = f"/api/v1/sessions/{room.id}/"
+    headers = {"Authorization": "Bearer " + room.tokens[0]}
+    with (
+        real_client(database_engine, paused_session) as leader,
+        real_client(database_engine, stale_session) as follower,
+        real_client(database_engine) as reader,
+        ThreadPoolExecutor(2) as pool,
+    ):
+        one = pool.submit(leader.post, base + first, headers=headers)
+        try:
+            assert ready.wait(10)
+            two = pool.submit(follower.post, base + second, headers=headers)
+            wait_until_blocked(database_engine, blocker[0])
+            assert not two.done()
+        finally:
+            release.set()
+        assert one.result(timeout=10).status_code == 200
+        assert two.result(timeout=10).status_code == 409
+        state = reader.get(base.rstrip("/"), headers=headers).json()["state"]
+        queue = room.ok(reader, "queue")
+        assert room.ok(reader, "history") == []
+        assert len(queue) == 2
+        if first == "finish":
+            assert state == "FINISHED"
+            assert all(item["state"] == "QUEUED" and not item["performer_ids"] for item in queue)
+        else:
+            assert state == "RUNNING"
+            assert queue[0]["state"] == "CALLED"
+            assert set(queue[0]["performer_ids"]) == set(map(str, room.people[1:]))
+            assert queue[1]["state"] == "QUEUED" and not queue[1]["performer_ids"]

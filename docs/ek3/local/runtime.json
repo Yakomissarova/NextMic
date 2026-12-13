@@ -1,0 +1,44 @@
+{
+  "db_role": "nextmic_api",
+  "pg_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "dialect": "postgresql",
+  "python": "3.12.16",
+  "uid": 10001,
+  "modules": {
+    "pip": false,
+    "setuptools": false,
+    "pyminizip": false
+  },
+  "history_events": {
+    "SELECT": true,
+    "INSERT": true,
+    "UPDATE": false,
+    "DELETE": false,
+    "TRUNCATE": false
+  },
+  "history_performers": {
+    "SELECT": true,
+    "INSERT": true,
+    "UPDATE": false,
+    "DELETE": false,
+    "TRUNCATE": false
+  },
+  "options": [
+    "no-new-privileges:true"
+  ],
+  "read_only": true,
+  "drop": [
+    "ALL"
+  ],
+  "db_image": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+  "image": "sha256:98fd1b93d57741d48f8174874b0fe7c92975617729c3021db5967a6343f758f4",
+  "checked_at": "2026-12-13T18:59:03.5145526Z",
+  "ports": {
+    "8000/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "8000"
+      }
+    ]
+  }
+}

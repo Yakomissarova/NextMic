@@ -40,6 +40,8 @@ jobs:
           diff -u requirements-dev.txt /tmp/requirements-dev.txt
       - run: uv run --frozen ruff check .
       - run: uv run --frozen ruff format --check .
+      - name: Verify the archived EK3 results offline
+        run: uv run --frozen python scripts/verify_ek3.py
 
   tests:
     name: Tests (PostgreSQL)
@@ -195,7 +197,8 @@ jobs:
       - name: Build, migrate, start and wait for readiness
         run: |
           docker compose config --quiet
-          docker compose up --build --wait --wait-timeout 180
+          docker compose build api
+          docker compose up --no-build --wait --wait-timeout 180
           curl --fail --silent --show-error http://127.0.0.1:8000/health
           curl --fail --silent --show-error http://127.0.0.1:8000/ready
           test "$(docker compose exec -T api id -u)" = "10001"
@@ -203,6 +206,8 @@ jobs:
           python3 scripts/demo_m1.py | tee reports/demo-m1.txt
           uv run --frozen python -m scripts.demo_m3 | tee reports/demo-m3.txt
           uv run --frozen python -m scripts.demo_m2 | tee reports/demo-m2.txt
+      - name: Verify the HTTP contract on the isolated API
+        run: uv run --frozen python -m scripts.check_ek3_http
       - if: always()
         name: Save stand evidence
         run: |

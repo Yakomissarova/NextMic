@@ -8,13 +8,24 @@ Python 3.12, FastAPI, PostgreSQL 17, SQLAlchemy 2, Alembic, Docker Compose.
 [M3](docs/m3-contract.md); [проверки M1](docs/m1-evidence.md),
 [M2](docs/m2-evidence.md), [M3](docs/m3-evidence.md).
 
+## EK3
+
+[Индекс свидетельств](docs/evidence-index.md) · [Проверка работающего API](docs/dast.md) ·
+[Реестр находок](docs/findings.md) · [Решение о выпуске](docs/release-decision.md)
+
+Для сверки сохранённых результатов без Docker и сети выполните
+`python scripts/verify_ek3.py` из корня на Python 3.12. Для живой демонстрации
+запустите отдельный учебный стенд и выполните `python -m scripts.check_ek3_http`.
+Сценарий оставляет в БД три тестовых профиля и две сессии.
+
 ## Запуск в Docker
 
 Нужны Git и работающий Docker с Compose v2. Из корня клона:
 
 ```bash
 cp .env.example .env
-docker compose up --build --wait --wait-timeout 180
+docker compose build api
+docker compose up --no-build --wait --wait-timeout 180
 ```
 
 В PowerShell вместо `cp` можно использовать `Copy-Item .env.example .env`.
@@ -111,6 +122,9 @@ GitHub Actions проверяет качество, экспорты завис�
 ## Проверка очереди M3
 
 При запущенном Compose выполните из корня `uv run python -m scripts.demo_m3`.
+Перед запуском проверьте, что `NEXTMIC_DB_NAME` и `NEXTMIC_DB_PORT` указывают
+на ту же БД, что и у Compose. Для стандартного стенда это `nextmic` и `5432`.
+После pytest удобнее открыть новый терминал без настроек тестовой БД.
 Сценарий оставляет три учебных профиля и сессию. Для отдельной проверки M3 он заполняет
 исходные данные сессии через локальную БД. Все шесть маршрутов M3 проверяет через HTTP.
 Полный путь с созданием сессии и вступлением через API проверяет `scripts.demo_m2`.
@@ -129,7 +143,7 @@ Compose выдаёт API отдельный логин `nextmic_api` при пе
 
 - [Ветки, PR, ревью, распределение областей, зависимости и миграции](CONTRIBUTING.md).
 - [Архитектура и границы модулей](docs/architecture.md).
-- [Проверки безопасности и оставшаяся подготовка к EK3](docs/security-checks.md).
+- [Воспроизведение проверок безопасности](docs/security-checks.md).
 - [Реестр находок и решений](docs/findings.md).
 
 ## Материалы проекта

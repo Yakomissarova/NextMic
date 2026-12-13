@@ -278,8 +278,9 @@ SR-01, SR-03 и SR-05 на этих маршрутах описаны в [рез
 После [PR №11](https://github.com/Yakomissarova/NextMic/pull/11) ответ вступления также возвращает
 `session_id`, чтобы участник мог продолжить работу без дополнительных данных от ведущего.
 
-**Оставшаяся подготовка к EK3.** DAST, итоговый индекс свидетельств и решение команды
-о выпуске остаются отдельными задачами по [плану проверок](docs/security-checks.md).
+**EK3.** [Индекс свидетельств](docs/evidence-index.md) связывает требования с
+[проверкой API](docs/dast.md), результатами CI и [реестром находок](docs/findings.md).
+[Решение о выпуске](docs/release-decision.md) ограничено локальной демонстрацией.
 
 ## 10. Локальный запуск
 
@@ -293,7 +294,8 @@ SR-01, SR-03 и SR-05 на этих маршрутах описаны в [рез
 
 ```bash
 cp .env.example .env
-docker compose up --build --wait --wait-timeout 180
+docker compose build api
+docker compose up --no-build --wait --wait-timeout 180
 ```
 
 Используйте копирование только если `.env` ещё нет. Стенд работает на
