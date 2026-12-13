@@ -51,6 +51,10 @@ class ParticipantRead(BaseModel):
     role: str
 
 
+class JoinRead(ParticipantRead):
+    session_id: UUID
+
+
 class RequestWrite(Command):
     song: SongTitle
 

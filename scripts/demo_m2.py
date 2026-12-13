@@ -36,7 +36,6 @@ def main() -> None:
         {"title": "Проверка M2", "nickname": "Ведущий", "max_performers": 2},
         201,
     )
-    prefix = "/api/v1/sessions/" + room["id"]
     person = ok(
         "POST",
         "/api/v1/sessions/join",
@@ -44,6 +43,8 @@ def main() -> None:
         {"join_code": room["join_code"], "nickname": "Участник"},
     )
     assert person["role"] == "MEMBER"
+    prefix = "/api/v1/sessions/" + person["session_id"]
+    assert ok("GET", prefix + "/queue", member) == []
     print("1. Созданы сессия и участник по коду. Роли HOST и MEMBER назначены сервером.")
     ok("GET", prefix + "/queue", outsider, expected=404)
     ok("POST", prefix + "/start", member, expected=403)

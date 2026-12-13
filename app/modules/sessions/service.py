@@ -8,6 +8,7 @@ from app.modules.sessions.access import lock_request, next_position, session_for
 from app.modules.sessions.models import KaraokeSession, Participant, SongAnswer, SongRequest
 from app.modules.sessions.schemas import (
     AnswerRead,
+    JoinRead,
     ParticipantRead,
     RequestRead,
     SessionCreate,
@@ -28,7 +29,7 @@ def create(db: Session, user_id: UUID, payload: SessionCreate) -> SessionRead:
         return SessionRead.model_validate(room)
 
 
-def join(db: Session, user_id: UUID, payload: SessionJoin) -> ParticipantRead:
+def join(db: Session, user_id: UUID, payload: SessionJoin) -> JoinRead:
     with db.begin():
         room = db.scalar(
             select(KaraokeSession)
@@ -51,7 +52,7 @@ def join(db: Session, user_id: UUID, payload: SessionJoin) -> ParticipantRead:
             )
             db.add(participant)
             db.flush()
-        return ParticipantRead.model_validate(participant)
+        return JoinRead.model_validate(participant)
 
 
 def read(db: Session, session_id: UUID, user_id: UUID) -> SessionRead:
