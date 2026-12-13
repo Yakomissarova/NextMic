@@ -40,6 +40,8 @@ jobs:
           diff -u requirements-dev.txt /tmp/requirements-dev.txt
       - run: uv run --frozen ruff check .
       - run: uv run --frozen ruff format --check .
+      - name: Verify the archived EK3 results offline
+        run: uv run --frozen python scripts/verify_ek3.py
 
   tests:
     name: Tests (PostgreSQL)
