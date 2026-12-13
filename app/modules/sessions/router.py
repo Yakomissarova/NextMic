@@ -10,6 +10,7 @@ from app.modules.sessions.schemas import (
     AnswerRead,
     AnswerWrite,
     Command,
+    JoinRead,
     ParticipantRead,
     RequestRead,
     RequestWrite,
@@ -38,7 +39,7 @@ def create(payload: SessionCreate, user: CurrentUser, db: DbSession) -> SessionR
 
 
 @router.post("/join")
-def join(payload: SessionJoin, user: CurrentUser, db: DbSession) -> ParticipantRead:
+def join(payload: SessionJoin, user: CurrentUser, db: DbSession) -> JoinRead:
     return service.join(db, user.id, payload)
 
 

@@ -64,6 +64,21 @@ def snapshot(connection):
     return [set(connection.execute(select(table.__table__))) for table in tables]
 
 
+def test_member_can_continue_with_join_response_only(m1_client):
+    host, member = profile(m1_client), profile(m1_client)
+    invite = {"join_code": create(m1_client, host)["join_code"], "nickname": "Гость"}
+    headers = auth(member)
+    result = m1_client.post(BASE + "/join", headers=headers, json=invite)
+    assert result.status_code == 200
+    joined = result.json()
+    assert set(joined) == {"id", "session_id", "nickname", "role"}
+    prefix = f"{BASE}/{joined['session_id']}"
+    assert m1_client.get(prefix + "/queue", headers=headers).json() == []
+    song = m1_client.post(prefix + "/requests", headers=headers, json={"song": "Новая"})
+    assert song.status_code == 201 and song.json()["author_id"] == joined["id"]
+    assert m1_client.post(BASE + "/join", headers=headers, json=invite).json() == joined
+
+
 def test_create_join_identity_and_one_participation(world, m1_client, m1_connection):
     host, member, _, room, person = world
     assert room["title"] == "Вечер"

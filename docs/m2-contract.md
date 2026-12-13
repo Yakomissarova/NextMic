@@ -16,7 +16,7 @@ UUID профиля берется из `CurrentUser.id`. UUID участия о
 | Метод и путь | Тело | Результат |
 | --- | --- | --- |
 | POST / | title, nickname, max_performers | 201, сессия; создатель становится HOST |
-| POST /join | join_code, nickname | 200, участие MEMBER; повтор возвращает прежнее участие |
+| POST /join | join_code, nickname | 200, id участия, session_id, nickname и role. Повтор возвращает прежнее участие |
 | GET /{session_id} | Нет | Данные сессии, включая код для приглашения |
 | GET /{session_id}/participants | Нет | UUID участия, псевдоним и роль каждого участника |
 | POST /{session_id}/start | Пустое или {} | CREATED становится RUNNING |
@@ -27,6 +27,7 @@ UUID профиля берется из `CurrentUser.id`. UUID участия о
 | PUT /{session_id}/requests/{request_id}/answer | choice | Собственный ответ SING, LISTEN или NO |
 
 У POST создания нет завершающего слеша: полный адрес `/api/v1/sessions`.
+После входа используйте session_id из ответа /join в URL сессии. Поле id обозначает участие.
 GET очереди и истории и четыре команды исполнения остаются в M3 и не дублируются.
 
 ## Правила
