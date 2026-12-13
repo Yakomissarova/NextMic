@@ -202,6 +202,7 @@ jobs:
           mkdir -p reports
           python3 scripts/demo_m1.py | tee reports/demo-m1.txt
           uv run --frozen python -m scripts.demo_m3 | tee reports/demo-m3.txt
+          uv run --frozen python -m scripts.demo_m2 | tee reports/demo-m2.txt
       - if: always()
         name: Save stand evidence
         run: |

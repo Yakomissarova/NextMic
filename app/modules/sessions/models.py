@@ -1,5 +1,6 @@
 """Общая часть схемы M2/M3. Контракт в docs/m3-contract.md."""
 
+import secrets
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -17,16 +18,25 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
 
+def new_join_code() -> str:
+    return secrets.token_hex(8)
+
+
 class KaraokeSession(Base):
     __tablename__ = "karaoke_sessions"
     __table_args__ = (
         CheckConstraint("state IN ('CREATED','RUNNING','FINISHED')", name="state"),
         CheckConstraint("max_performers >= 1", name="positive_limit"),
+        CheckConstraint("char_length(title) BETWEEN 1 AND 120", name="title_length"),
+        CheckConstraint("join_code ~ '^[0-9a-f]{16}$'", name="join_code_format"),
+        UniqueConstraint("join_code", name="uq_session_join_code"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     state: Mapped[str] = mapped_column(String(10), default="CREATED")
     max_performers: Mapped[int]
+    title: Mapped[str] = mapped_column(String(120), default="Встреча")
+    join_code: Mapped[str] = mapped_column(String(16), default=new_join_code)
 
 
 class Participant(Base):
@@ -35,6 +45,7 @@ class Participant(Base):
         UniqueConstraint("session_id", "id", name="uq_participant_identity"),
         UniqueConstraint("session_id", "user_id", name="uq_session_user"),
         CheckConstraint("role IN ('HOST','MEMBER')", name="role"),
+        CheckConstraint("char_length(nickname) BETWEEN 1 AND 80", name="nickname_length"),
         Index(
             "one_host_per_session",
             "session_id",
@@ -47,6 +58,7 @@ class Participant(Base):
     session_id: Mapped[UUID] = mapped_column(ForeignKey("karaoke_sessions.id", ondelete="RESTRICT"))
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     role: Mapped[str] = mapped_column(String(10), default="MEMBER")
+    nickname: Mapped[str] = mapped_column(String(80), default="Участник")
 
 
 class SongRequest(Base):
