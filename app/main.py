@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.errors import database_error_handler, validation_error_handler
 from app.api.health import router as health_router
 from app.modules.library.router import router as library_router
+from app.modules.queue.router import router as queue_router
 from app.modules.users.router import router as profiles_router
 
 
@@ -15,6 +16,7 @@ def create_app() -> FastAPI:
     application.include_router(health_router)
     application.include_router(profiles_router)
     application.include_router(library_router)
+    application.include_router(queue_router)
     return application
 
 
