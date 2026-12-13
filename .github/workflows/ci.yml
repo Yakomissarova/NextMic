@@ -187,6 +187,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
       - name: Build, migrate, start and wait for readiness
         run: |
           docker compose config --quiet
@@ -196,6 +201,7 @@ jobs:
           test "$(docker compose exec -T api id -u)" = "10001"
           mkdir -p reports
           python3 scripts/demo_m1.py | tee reports/demo-m1.txt
+          uv run --frozen python -m scripts.demo_m3 | tee reports/demo-m3.txt
       - if: always()
         name: Save stand evidence
         run: |

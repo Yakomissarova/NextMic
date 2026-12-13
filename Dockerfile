@@ -10,7 +10,13 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
+# Версия и SHA256 универсального wheel pip из uv.lock. Обновить до установки приложения.
+RUN export PIP_DEFAULT_TIMEOUT=90 \
+    && echo 'pip==26.3 --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13' \
+    | python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r /dev/stdin \
+    && python -m pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && python -m pip check \
+    && python -m pip uninstall -y pip \
     && groupadd --gid 10001 nextmic \
     && useradd --uid 10001 --gid nextmic --no-create-home nextmic
 

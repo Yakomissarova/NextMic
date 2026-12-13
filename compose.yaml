@@ -3,7 +3,7 @@ name: nextmic
 x-app: &app
   image: nextmic:local
   build: .
-  environment:
+  environment: &db-env
     NEXTMIC_DB_HOST: db
     NEXTMIC_DB_PORT: "5432"
     NEXTMIC_DB_NAME: ${NEXTMIC_DB_NAME:-nextmic}
@@ -37,7 +37,10 @@ services:
 
   migrate:
     <<: *app
-    command: ["python", "-m", "alembic", "upgrade", "head"]
+    environment:
+      <<: *db-env
+      NEXTMIC_API_PASSWORD: ${NEXTMIC_API_PASSWORD:-local-api-only}
+    command: ["sh", "-ec", "python -m alembic upgrade head && python -m app.db.api_role"]
     healthcheck:
       disable: true
     depends_on:
@@ -46,6 +49,10 @@ services:
 
   api:
     <<: *app
+    environment:
+      <<: *db-env
+      NEXTMIC_DB_USER: nextmic_api
+      NEXTMIC_DB_PASSWORD: ${NEXTMIC_API_PASSWORD:-local-api-only}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
