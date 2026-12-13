@@ -1,0 +1,201 @@
+{
+  "passed": true,
+  "started": "2026-12-13T18:56:06.341841+00:00",
+  "ended": "2026-12-13T18:56:07.653689+00:00",
+  "target": "http://127.0.0.1:8000",
+  "requests": 68,
+  "counts": {
+    "200": 25,
+    "201": 8,
+    "401": 19,
+    "404": 3,
+    "204": 1,
+    "403": 7,
+    "409": 5
+  },
+  "http_sha256": "105016d1f44c2c7ff7311e70f4c8ab722efad67c2591fdcd4d4fcda98d0ab01a",
+  "declared": 22,
+  "protected": 19,
+  "success": 22,
+  "anonymous_401": 19,
+  "coverage": [
+    {
+      "operation": "DELETE /api/v1/library/{song_id}",
+      "requests": [
+        10,
+        11,
+        13
+      ]
+    },
+    {
+      "operation": "DELETE /api/v1/sessions/{session_id}/requests/{request_id}",
+      "requests": [
+        53,
+        54
+      ]
+    },
+    {
+      "operation": "GET /api/v1/library",
+      "requests": [
+        8,
+        9,
+        12
+      ]
+    },
+    {
+      "operation": "GET /api/v1/sessions/{session_id}",
+      "requests": [
+        19,
+        20
+      ]
+    },
+    {
+      "operation": "GET /api/v1/sessions/{session_id}/history",
+      "requests": [
+        51,
+        52,
+        66,
+        68
+      ]
+    },
+    {
+      "operation": "GET /api/v1/sessions/{session_id}/participants",
+      "requests": [
+        21,
+        22
+      ]
+    },
+    {
+      "operation": "GET /api/v1/sessions/{session_id}/queue",
+      "requests": [
+        23,
+        24,
+        50,
+        67
+      ]
+    },
+    {
+      "operation": "GET /health",
+      "requests": [
+        1
+      ]
+    },
+    {
+      "operation": "GET /ready",
+      "requests": [
+        2
+      ]
+    },
+    {
+      "operation": "PATCH /api/v1/sessions/{session_id}/requests/{request_id}",
+      "requests": [
+        32,
+        33,
+        34
+      ]
+    },
+    {
+      "operation": "POST /api/v1/library",
+      "requests": [
+        6,
+        7
+      ]
+    },
+    {
+      "operation": "POST /api/v1/profiles",
+      "requests": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions",
+      "requests": [
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/join",
+      "requests": [
+        17,
+        18
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/{session_id}/finish",
+      "requests": [
+        45,
+        46,
+        63,
+        64
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/{session_id}/queue/next",
+      "requests": [
+        35,
+        36,
+        42,
+        43,
+        44,
+        55
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/{session_id}/queue/{request_id}/complete",
+      "requests": [
+        59,
+        60,
+        61,
+        62
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/{session_id}/queue/{request_id}/skip",
+      "requests": [
+        47,
+        48,
+        49
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/{session_id}/queue/{request_id}/start",
+      "requests": [
+        56,
+        57,
+        58
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/{session_id}/requests",
+      "requests": [
+        28,
+        29,
+        37,
+        65
+      ]
+    },
+    {
+      "operation": "POST /api/v1/sessions/{session_id}/start",
+      "requests": [
+        25,
+        26,
+        27
+      ]
+    },
+    {
+      "operation": "PUT /api/v1/sessions/{session_id}/requests/{request_id}/answer",
+      "requests": [
+        30,
+        31,
+        38,
+        39,
+        40,
+        41
+      ]
+    }
+  ]
+}
